@@ -1,0 +1,7 @@
+{
+  "name": "SGE-MB: Sistema de Gestão de Escalas - Marinha do Brasil",
+  "description": "Um sistema robusto para gestão de escalas de serviço (Preta, Vermelha e Roxa) seguindo as tradições e regras de antiguidade da Marinha do Brasil.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
