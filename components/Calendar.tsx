@@ -61,7 +61,7 @@ export const Calendar: React.FC<CalendarProps> = ({ currentMonth, roster, milita
                 </span>
                 {duty && (
                   <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold uppercase ${getTypeStyles(duty.type)}`}>
-                    {duty.type}
+                    {duty.type.charAt(0)}
                   </span>
                 )}
               </div>

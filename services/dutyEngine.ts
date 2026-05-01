@@ -1,22 +1,41 @@
-
-import { addDays, format, isSaturday, isSunday, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
+import { eachDayOfInterval, format, isSaturday, isSunday } from 'date-fns';
 import { DutyType, DutyDay, Military, Holiday } from '../types';
 
 /**
- * Lógica do Backend (Emulada em TS para o protótipo funcional)
- * 
- * Regras:
- * 1. Escala Preta (Seg a Sex): Do mais moderno (maior index) para o mais antigo (menor index).
- * 2. Escala Vermelha/Roxa (FDS/Feriado): Do mais antigo (menor index) para o mais moderno (maior index).
+ * Regras de escalação:
+ *
+ * ESCALA PRETA   → dias úteis comuns (Seg–Sex sem feriado especial)
+ *                  Ordem: Moderno → Antigo (seniorityIndex desc)
+ *
+ * ESCALA VERMELHA → finais de semana (Sáb/Dom)
+ *                 + feriados/sem-expediente que caem em SEG ou SEX
+ *                   (feriados "emendados" com o fim de semana)
+ *                  Ordem: Antigo → Moderno (seniorityIndex asc)
+ *
+ * ESCALA ROXA    → feriados isolados (Ter/Qua/Qui)
+ *                + períodos de recesso (independente do dia da semana)
+ *                  Atribuição manual tem prioridade; fallback = fila automática (asc)
  */
 
 export class DutyEngine {
-  static defineDutyType(date: Date, holidays: Holiday[]): DutyType {
+  static defineDutyType(date: Date, specialDays: Holiday[]): DutyType {
     const dateStr = format(date, 'yyyy-MM-dd');
-    const isHoliday = holidays.find(h => h.date === dateStr);
-    
-    if (isHoliday) return DutyType.ROXA;
+    const dayEvents = specialDays.filter(h => h.date === dateStr);
+
+    // 1. Override manual
+    if (dayEvents.some(h => h.overrideScale === 'vermelha')) return DutyType.VERMELHA;
+    if (dayEvents.some(h => h.overrideScale === 'roxa')) return DutyType.ROXA;
+
+    // 2. Recesso → sempre ROXA (feriado prolongado) - Prevalece sobre fim de semana
+    if (dayEvents.some(h => h.type === 'recesso')) return DutyType.ROXA;
+
+    // 3. Feriados e Dias Sem Expediente → VERMELHA
+    if (dayEvents.length > 0) return DutyType.VERMELHA;
+
+    // 4. Fim de semana → sempre VERMELHA
     if (isSaturday(date) || isSunday(date)) return DutyType.VERMELHA;
+
+    // 5. Dia normal
     return DutyType.PRETA;
   }
 
@@ -24,58 +43,48 @@ export class DutyEngine {
     startDate: Date,
     endDate: Date,
     militaries: Military[],
-    holidays: Holiday[],
-    initialPointers: { black: number; red: number }
+    specialDays: Holiday[],
+    initialPointers: { black: number; red: number },
+    roxaAssignments: Record<string, string> = {}
   ): { roster: DutyDay[]; finalPointers: { black: number; red: number } } {
     const days = eachDayOfInterval({ start: startDate, end: endDate });
     const roster: DutyDay[] = [];
-    
-    // Sorts for the rules
-    // Black: Moderno (End of array) to Antigo (Start of array)
-    const blackQueue = [...militaries].sort((a, b) => b.seniorityIndex - a.seniorityIndex);
-    // Red/Purple: Antigo (Start) to Moderno (End)
-    const redQueue = [...militaries].sort((a, b) => a.seniorityIndex - b.seniorityIndex);
 
-    let blackIdx = initialPointers.black % blackQueue.length;
-    let redIdx = initialPointers.red % redQueue.length;
+    const blackQueue = [...militaries].sort((a, b) => b.seniorityIndex - a.seniorityIndex);
+    const redQueue   = [...militaries].sort((a, b) => a.seniorityIndex - b.seniorityIndex);
+
+    let blackIdx = initialPointers.black % (blackQueue.length || 1);
+    let redIdx   = initialPointers.red   % (redQueue.length   || 1);
+
+    const nextEligible = (queue: Military[], idx: number): [string, number] => {
+      let attempts = 0;
+      while (attempts < queue.length) {
+        const m = queue[idx];
+        if (!m.onVacation && !m.onMedicalLeave) {
+          return [m.id, (idx + 1) % queue.length];
+        }
+        idx = (idx + 1) % queue.length;
+        attempts++;
+      }
+      return ['', idx];
+    };
 
     for (const day of days) {
-      const type = this.defineDutyType(day, holidays);
+      const dateStr = format(day, 'yyyy-MM-dd');
+      const type    = this.defineDutyType(day, specialDays);
       let assignedId = '';
 
       if (type === DutyType.PRETA) {
-        // Find next eligible in Black Queue
-        let attempts = 0;
-        while (attempts < blackQueue.length) {
-          const m = blackQueue[blackIdx];
-          if (!m.onVacation && !m.onMedicalLeave) {
-            assignedId = m.id;
-            blackIdx = (blackIdx + 1) % blackQueue.length;
-            break;
-          }
-          blackIdx = (blackIdx + 1) % blackQueue.length;
-          attempts++;
-        }
-      } else {
-        // Find next eligible in Red/Purple Queue
-        let attempts = 0;
-        while (attempts < redQueue.length) {
-          const m = redQueue[redIdx];
-          if (!m.onVacation && !m.onMedicalLeave) {
-            assignedId = m.id;
-            redIdx = (redIdx + 1) % redQueue.length;
-            break;
-          }
-          redIdx = (redIdx + 1) % redQueue.length;
-          attempts++;
-        }
+        [assignedId, blackIdx] = nextEligible(blackQueue, blackIdx);
+      } else if (type === DutyType.ROXA) {
+        // Atribuição da escala roxa é EXCLUSIVAMENTE manual
+        assignedId = roxaAssignments[dateStr] || '';
+      } else if (type === DutyType.VERMELHA) {
+        // Escala vermelha gira a fila vermelha normalmente
+        [assignedId, redIdx] = nextEligible(redQueue, redIdx);
       }
 
-      roster.push({
-        date: format(day, 'yyyy-MM-dd'),
-        type,
-        assignedMilitaryId: assignedId
-      });
+      roster.push({ date: dateStr, type, assignedMilitaryId: assignedId });
     }
 
     return { roster, finalPointers: { black: blackIdx, red: redIdx } };
