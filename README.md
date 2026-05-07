@@ -1,6 +1,6 @@
-# SGE-MB - Sistema de Gerenciamento de Escalas (Marinha do Brasil)
+# SGE - Sistema de Gerenciamento de Escalas
 
-O **SGE-MB** é uma aplicação web moderna, interativa e responsiva desenvolvida para automatizar e facilitar a gestão e a escalação de militares da Marinha do Brasil para os serviços de 24 horas.
+O **SGE** é uma aplicação web moderna, interativa e responsiva desenvolvida para automatizar e facilitar a gestão e a escalação de militares para os serviços de 24 horas. Originalmente concebido, agora suporta customização para diferentes Forças Armadas (Marinha, Exército e Aeronáutica).
 
 O sistema conta com um motor inteligente de regras que respeita o critério de antiguidade (hierarquia) e as particularidades de cada tipo de dia (dias úteis, finais de semana, feriados e recessos).
 
@@ -11,7 +11,7 @@ O sistema conta com um motor inteligente de regras que respeita o critério de a
   - **Escala Preta:** Aplicada a dias úteis normais. Escala os militares do mais moderno para o mais antigo.
   - **Escala Vermelha:** Aplicada a finais de semana, feriados e dias sem expediente. Escala os militares do mais antigo para o mais moderno.
   - **Escala Roxa (Prioritária):** Aplicada a períodos longos de recesso (ex: Carnaval, Fim de Ano). Requer preenchimento manual pelo administrador e possui prioridade sobre a escala vermelha.
-- **Painel Administrativo:** Permite aos administradores alterar livremente os ponteiros atuais das filas da escala (quem é o próximo a tirar serviço).
+- **Painel Administrativo:** Permite aos administradores alterar livremente os ponteiros atuais das filas da escala e gerenciar a lista de **Postos e Graduações** (carregando padrões institucionais ou criando postos customizados).
 - **Gestão de Calendário (Admin):** Permite adicionar feriados nacionais (recorrentes), recessos com data de início e fim, e criar dias de ponto facultativo/sem expediente.
 - **Visualização Pessoal (Escala Mensal):** Os militares (usuários comuns) têm acesso a uma visão em formato de lista informando os dias em que estão escalados no mês, facilitando a organização pessoal.
 - **Gerenciamento de Militares:** Interface para controle do efetivo, edição de patentes, NIP, fotos de perfil (avatares), ordem de antiguidade, e estados como "Férias" ou "Dispensa Médica" (que os removem da escala temporariamente).
@@ -43,7 +43,8 @@ O projeto exige o **Node.js** instalado na sua máquina (versão 18 ou superior 
 
 ### 🔐 Credenciais de Teste Padrão
 
-Caso precise realizar login logo após abrir a aplicação pela primeira vez, as credenciais padrão do sistema são:
+O sistema já vem com uma conta de administrador configurada por padrão:
 
-- **Administrador:** `silva` | Senha: `naval@2024`
-- **Usuário Padrão:** `santos` | Senha: `naval@2024`
+- **Usuário:** `silva`
+- **Senha:** `sge@2024`
+- **Usuário Padrão:** `santos` | Senha: `sge@2024`

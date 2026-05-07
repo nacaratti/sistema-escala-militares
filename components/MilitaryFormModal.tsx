@@ -1,10 +1,10 @@
 import React, { useState, useRef } from 'react';
 import { X, UserPlus, Pencil, ChevronDown, AlertCircle, Camera, Mail, Hash } from 'lucide-react';
-import { Military, Rank } from '../types';
+import { Military } from '../types';
 
 export interface MilitaryFormData {
   name: string;
-  rank: Rank;
+  rank: string;
   nip: string;
   email: string;
   avatarUrl: string;
@@ -16,26 +16,12 @@ export interface MilitaryFormData {
 interface MilitaryFormModalProps {
   militaries: Military[];
   military?: Military; // present = edit mode
+  ranks: { value: string; label: string }[];
   onConfirm: (data: MilitaryFormData) => void;
   onClose: () => void;
 }
 
-const RANK_LABELS: { value: Rank; label: string }[] = [
-  { value: Rank.ALM,     label: 'Almirante' },
-  { value: Rank.CMG,     label: 'Capitão de Mar e Guerra' },
-  { value: Rank.CF,      label: 'Capitão de Fragata' },
-  { value: Rank.CC,      label: 'Capitão de Corveta' },
-  { value: Rank.CT,      label: 'Capitão-Tenente' },
-  { value: Rank['1TEN'], label: 'Primeiro-Tenente' },
-  { value: Rank['2TEN'], label: 'Segundo-Tenente' },
-  { value: Rank.GM,      label: 'Guarda-Marinha' },
-  { value: Rank.SO,      label: 'Suboficial' },
-  { value: Rank['1SG'],  label: 'Primeiro-Sargento' },
-  { value: Rank['2SG'],  label: 'Segundo-Sargento' },
-  { value: Rank['3SG'],  label: 'Terceiro-Sargento' },
-  { value: Rank.CB,      label: 'Cabo' },
-  { value: Rank.MN,      label: 'Marinheiro' },
-];
+
 
 type Status = 'active' | 'vacation' | 'medical';
 
@@ -48,6 +34,7 @@ function statusFromMilitary(m: Military): Status {
 export const MilitaryFormModal: React.FC<MilitaryFormModalProps> = ({
   militaries,
   military,
+  ranks,
   onConfirm,
   onClose,
 }) => {
@@ -59,7 +46,7 @@ export const MilitaryFormModal: React.FC<MilitaryFormModalProps> = ({
     .sort((a, b) => a.seniorityIndex - b.seniorityIndex);
 
   const [name, setName]     = useState(military?.name ?? '');
-  const [rank, setRank]     = useState<Rank>(military?.rank ?? Rank['2SG']);
+  const [rank, setRank]     = useState<string>(military?.rank ?? (ranks[0]?.value || ''));
   const [nip,  setNip]      = useState(military?.nip ?? '');
   const [email, setEmail]   = useState(military?.email ?? '');
   const [avatar, setAvatar] = useState(military?.avatarUrl ?? '');
@@ -188,10 +175,10 @@ export const MilitaryFormModal: React.FC<MilitaryFormModalProps> = ({
             <div className="relative">
               <select
                 value={rank}
-                onChange={e => setRank(e.target.value as Rank)}
+                onChange={e => setRank(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm font-medium text-slate-800 outline-none focus:border-blue-500 transition-all appearance-none bg-white pr-10"
               >
-                {RANK_LABELS.map(r => (
+                {ranks.map(r => (
                   <option key={r.value} value={r.value}>{r.label}</option>
                 ))}
               </select>
@@ -222,7 +209,7 @@ export const MilitaryFormModal: React.FC<MilitaryFormModalProps> = ({
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                placeholder="nome@marinha.mb"
+                placeholder="nome@instituicao.mil.br"
                 className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm font-medium text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all"
               />
             </div>

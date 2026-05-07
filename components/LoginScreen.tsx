@@ -60,12 +60,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
           >
             <Anchor size={40} color="#00204E" strokeWidth={2.2} />
           </div>
-          <h1 className="text-4xl font-black text-white tracking-widest uppercase">SGE-MB</h1>
+          <h1 className="text-4xl font-black text-white tracking-widest uppercase">SGE</h1>
           <p
             className="text-xs font-bold tracking-[0.35em] uppercase mt-1"
             style={{ color: '#FACC15' }}
           >
-            Marinha do Brasil
+            Forças Armadas
           </p>
           <div className="mt-4 h-px w-16 opacity-30" style={{ background: '#FACC15' }} />
         </div>
@@ -167,7 +167,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
         {/* Footer hint */}
         <p className="text-center text-[11px] text-slate-600 mt-6 font-medium tracking-wide">
           Credencial padrão: senha{' '}
-          <span className="text-slate-500 font-bold">naval@2024</span>
+          <span className="text-slate-500 font-bold">sge@2024</span>
         </p>
       </div>
     </div>

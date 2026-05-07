@@ -1,21 +1,4 @@
 
-export enum Rank {
-  ALM = 'Almirante',
-  CMG = 'Capitão de Mar e Guerra',
-  CF = 'Capitão de Fragata',
-  CC = 'Capitão de Corveta',
-  CT = 'Capitão-Tenente',
-  '1TEN' = 'Primeiro-Tenente',
-  '2TEN' = 'Segundo-Tenente',
-  GM = 'Guarda-Marinha',
-  SO = 'Suboficial',
-  '1SG' = 'Primeiro-Sargento',
-  '2SG' = 'Segundo-Sargento',
-  '3SG' = 'Terceiro-Sargento',
-  CB = 'Cabo',
-  MN = 'Marinheiro'
-}
-
 export enum DutyType {
   PRETA = 'PRETA',
   VERMELHA = 'VERMELHA',
@@ -25,7 +8,7 @@ export enum DutyType {
 export interface Military {
   id: string;
   name: string;
-  rank: Rank;
+  rank: string;
   seniorityIndex: number; // 0 is most senior (Antigo)
   onVacation: boolean;
   onMedicalLeave: boolean;
@@ -40,7 +23,7 @@ export interface Holiday {
   id: string;
   date: string; // ISO format YYYY-MM-DD
   name: string;
-  isNavySpecific: boolean;
+  isBranchSpecific: boolean;
   type?: SpecialDayType; // defaults to 'feriado'
   overrideScale?: 'vermelha' | 'roxa';
 }
@@ -62,7 +45,7 @@ export interface NationalHoliday {
   id: string;
   name: string;
   monthDay: string;       // "MM-DD"
-  isNavySpecific: boolean;
+  isBranchSpecific: boolean;
   overrideScale?: 'vermelha' | 'roxa';
 }
 

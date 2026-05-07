@@ -1,39 +1,24 @@
 import React, { useState } from 'react';
 import { X, UserPlus, ChevronDown, AlertCircle } from 'lucide-react';
-import { Military, Rank } from '../types';
+import { Military } from '../types';
 
 interface AddMilitaryModalProps {
   militaries: Military[]; // sorted by seniorityIndex ascending
-  onConfirm: (data: { name: string; rank: Rank; insertAtIndex: number }) => void;
+  ranks: { value: string; label: string }[];
+  onConfirm: (data: { name: string; rank: string; insertAtIndex: number }) => void;
   onClose: () => void;
 }
 
-const RANK_LABELS: { value: Rank; label: string }[] = [
-  { value: Rank.ALM,    label: 'Almirante' },
-  { value: Rank.CMG,    label: 'Capitão de Mar e Guerra' },
-  { value: Rank.CF,     label: 'Capitão de Fragata' },
-  { value: Rank.CC,     label: 'Capitão de Corveta' },
-  { value: Rank.CT,     label: 'Capitão-Tenente' },
-  { value: Rank['1TEN'], label: 'Primeiro-Tenente' },
-  { value: Rank['2TEN'], label: 'Segundo-Tenente' },
-  { value: Rank.GM,     label: 'Guarda-Marinha' },
-  { value: Rank.SO,     label: 'Suboficial' },
-  { value: Rank['1SG'], label: 'Primeiro-Sargento' },
-  { value: Rank['2SG'], label: 'Segundo-Sargento' },
-  { value: Rank['3SG'], label: 'Terceiro-Sargento' },
-  { value: Rank.CB,     label: 'Cabo' },
-  { value: Rank.MN,     label: 'Marinheiro' },
-];
-
 export const AddMilitaryModal: React.FC<AddMilitaryModalProps> = ({
   militaries,
+  ranks,
   onConfirm,
   onClose,
 }) => {
   const sorted = [...militaries].sort((a, b) => a.seniorityIndex - b.seniorityIndex);
 
   const [name, setName] = useState('');
-  const [rank, setRank] = useState<Rank>(Rank['2SG']);
+  const [rank, setRank] = useState<string>(ranks[0]?.value || '');
   // insertAtIndex: 0 = mais antigo, sorted.length = mais moderno
   const [insertAtIndex, setInsertAtIndex] = useState<number>(sorted.length);
   const [error, setError] = useState('');
@@ -112,10 +97,10 @@ export const AddMilitaryModal: React.FC<AddMilitaryModalProps> = ({
             <div className="relative">
               <select
                 value={rank}
-                onChange={e => setRank(e.target.value as Rank)}
+                onChange={e => setRank(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm font-medium text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all appearance-none bg-white pr-10"
               >
-                {RANK_LABELS.map(r => (
+                {ranks.map(r => (
                   <option key={r.value} value={r.value}>{r.label}</option>
                 ))}
               </select>

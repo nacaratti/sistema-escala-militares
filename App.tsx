@@ -14,6 +14,7 @@ import {
   Plus,
   Pencil,
   GripVertical,
+  Trash2,
   BookOpen,
   Flag
 } from 'lucide-react';
@@ -21,9 +22,9 @@ import { format, addMonths, subMonths, startOfMonth, endOfMonth, eachDayOfInterv
 import { ptBR } from 'date-fns/locale';
 
 import { Military, Holiday, DutyDay, DutyType, AuthSession, RecessPeriod, RoxaAssignment, NationalHoliday } from './types';
-import { INITIAL_MILITARIES, INITIAL_HOLIDAYS } from './constants';
+import { INITIAL_MILITARIES, INITIAL_HOLIDAYS, DEFAULT_RANKS } from './constants';
 import { DutyEngine } from './services/dutyEngine';
-import { DB } from './services/db';
+import { DB, AppSettings } from './services/db';
 import { AuthService } from './services/authService';
 import { DashboardCard } from './components/DashboardCard';
 import { Calendar } from './components/Calendar';
@@ -44,12 +45,17 @@ const App: React.FC = () => {
   const [recesses, setRecesses] = useState<RecessPeriod[]>(() => DB.getRecesses());
   const [nationalHolidays, setNationalHolidays] = useState<NationalHoliday[]>(() => DB.getNationalHolidays());
   const [pointers, setPointers] = useState<{ black: number; red: number }>(() => DB.getPointers());
+  const [settings, setSettings] = useState<AppSettings>(() => DB.getSettings());
   const [roxaAssignmentsArr, setRoxaAssignmentsArr] = useState<RoxaAssignment[]>(() => DB.getRoxaAssignments());
   const [roster, setRoster] = useState<DutyDay[]>([]);
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingMilitary, setEditingMilitary] = useState<Military | null>(null);
   const [dragFromIdx, setDragFromIdx] = useState<number | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
+
+  // Form states for adding new rank
+  const [newRankVal, setNewRankVal] = useState('');
+  const [newRankLab, setNewRankLab] = useState('');
 
   // Convert RoxaAssignment[] ↔ Record<string,string> for components
   const roxaAssignments = useMemo<Record<string, string>>(
@@ -175,6 +181,34 @@ const App: React.FC = () => {
   const handleUpdateNationalHolidays = (n: NationalHoliday[]) => { DB.saveNationalHolidays(n); setNationalHolidays(n); };
   const handleUpdatePointers = (p: { black: number; red: number }) => { DB.savePointers(p); setPointers(p); };
 
+  const handleUpdateBranch = (branch: 'marinha' | 'exercito' | 'aeronautica') => {
+    if (confirm(`Isso irá resetar os postos para o padrão escolhido. Deseja continuar?`)) {
+      const newSettings = { branch, ranks: DEFAULT_RANKS[branch] };
+      setSettings(newSettings);
+      DB.saveSettings(newSettings);
+    }
+  };
+
+  const handleRemoveRank = (index: number) => {
+    if (confirm('Tem certeza que deseja remover este posto? Os militares que já possuem este posto não serão afetados, mas ele não aparecerá mais nas opções.')) {
+      const newRanks = [...settings.ranks];
+      newRanks.splice(index, 1);
+      const newSettings = { ...settings, ranks: newRanks };
+      setSettings(newSettings);
+      DB.saveSettings(newSettings);
+    }
+  };
+
+  const handleAddRank = () => {
+    if (!newRankVal.trim() || !newRankLab.trim()) return;
+    const newRanks = [...settings.ranks, { value: newRankVal.trim().toUpperCase(), label: newRankLab.trim() }];
+    const newSettings = { ...settings, ranks: newRanks };
+    setSettings(newSettings);
+    DB.saveSettings(newSettings);
+    setNewRankVal('');
+    setNewRankLab('');
+  };
+
   const reorderMilitaries = (fromPos: number, toPos: number) => {
     if (fromPos === toPos) return;
     const sorted = [...militaries].sort((a, b) => a.seniorityIndex - b.seniorityIndex);
@@ -236,8 +270,8 @@ const App: React.FC = () => {
             <Anchor size={24} className="text-[#00204E]" />
           </div>
           <div>
-            <h1 className="font-bold text-lg leading-tight">SGE-MB</h1>
-            <p className="text-[10px] text-yellow-400 font-semibold tracking-widest uppercase">Marinha do Brasil</p>
+            <h1 className="font-bold text-lg leading-tight">SGE</h1>
+            <p className="text-[10px] text-yellow-400 font-semibold tracking-widest uppercase">Forças Armadas</p>
           </div>
         </div>
 
@@ -418,7 +452,7 @@ const App: React.FC = () => {
                           <div key={holiday.id} className="p-3 bg-slate-50 rounded-lg border-l-4 border-l-purple-500">
                             <p className="text-xs font-bold text-slate-500 uppercase">{format(parseLocal(holiday.date), 'dd MMM', { locale: ptBR })}</p>
                             <p className="text-sm font-bold text-slate-800 truncate">{holiday.name}</p>
-                            {holiday.isNavySpecific && <span className="text-[9px] bg-navy-100 text-navy-800 px-1 rounded font-bold">MARINHA</span>}
+                            {holiday.isBranchSpecific && <span className="text-[9px] bg-navy-100 text-navy-800 px-1 rounded font-bold">INST</span>}
                           </div>
                         );
                     })}
@@ -696,26 +730,69 @@ const App: React.FC = () => {
                 </div>
               </div>
 
-              <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+              <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col h-full max-h-[600px]">
                 <div className="flex items-center justify-between mb-6">
                   <h3 className="font-bold text-slate-800 flex items-center gap-2">
-                    <RefreshCw size={20} className="text-blue-600" />
-                    Gestão de Feriados
+                    <ShieldCheck size={20} className="text-blue-600" />
+                    Gestão de Postos e Graduações
                   </h3>
-                  <button className="bg-navy-900 text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
-                    <Plus size={14} /> Novo
-                  </button>
                 </div>
-                <div className="space-y-2">
-                  {holidays.map(h => (
-                    <div key={h.id} className="flex items-center justify-between p-3 border-b border-slate-100 last:border-0">
+
+                {/* Força Padrão */}
+                <div className="mb-4 space-y-2">
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Carregar Padrão Institucional</label>
+                  <select 
+                    value={settings.branch}
+                    onChange={e => handleUpdateBranch(e.target.value as any)}
+                    className="w-full bg-slate-50 border border-slate-200 px-3 py-2 rounded-lg text-sm font-bold text-slate-700 outline-none focus:border-blue-500 transition-colors"
+                  >
+                    <option value="marinha">Marinha do Brasil</option>
+                    <option value="exercito">Exército Brasileiro</option>
+                    <option value="aeronautica">Força Aérea Brasileira</option>
+                  </select>
+                </div>
+
+                {/* Lista de Postos Atuais */}
+                <div className="flex-1 overflow-y-auto min-h-0 space-y-2 mb-4 border border-slate-100 rounded-lg p-2 bg-slate-50/50">
+                  {settings.ranks.map((r, i) => (
+                    <div key={i} className="flex items-center justify-between p-2 bg-white border border-slate-100 rounded shadow-sm">
                       <div>
-                        <p className="text-sm font-bold text-slate-800">{h.name}</p>
-                        <p className="text-xs text-slate-500">{format(new Date(h.date), 'dd/MM/yyyy')}</p>
+                        <p className="text-xs font-bold text-slate-800">{r.label}</p>
+                        <p className="text-[10px] text-slate-500 font-mono">{r.value}</p>
                       </div>
-                      {h.isNavySpecific && <span className="text-[8px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full font-bold uppercase tracking-tighter">NAVY</span>}
+                      <button onClick={() => handleRemoveRank(i)} className="text-slate-300 hover:text-red-500 transition-colors">
+                        <Trash2 size={14} />
+                      </button>
                     </div>
                   ))}
+                </div>
+
+                {/* Adicionar Novo Posto */}
+                <div className="pt-4 border-t border-slate-100 space-y-2">
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Adicionar Novo</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="col-span-1">
+                      <input 
+                        type="text" 
+                        value={newRankVal} 
+                        onChange={e => setNewRankVal(e.target.value)} 
+                        placeholder="Sigla (ex: 3SG)" 
+                        className="w-full border border-slate-200 px-3 py-2 rounded-lg text-xs font-bold text-slate-700 outline-none uppercase" 
+                      />
+                    </div>
+                    <div className="col-span-2">
+                      <input 
+                        type="text" 
+                        value={newRankLab} 
+                        onChange={e => setNewRankLab(e.target.value)} 
+                        placeholder="Nome (ex: Terceiro-Sargento)" 
+                        className="w-full border border-slate-200 px-3 py-2 rounded-lg text-xs text-slate-700 outline-none" 
+                      />
+                    </div>
+                  </div>
+                  <button onClick={handleAddRank} className="w-full py-2 bg-blue-600 text-white text-xs font-bold rounded-lg flex items-center justify-center gap-1 hover:bg-blue-700 transition-colors">
+                    <Plus size={14} /> Inserir na Lista
+                  </button>
                 </div>
               </div>
            </div>
@@ -726,6 +803,7 @@ const App: React.FC = () => {
       {showAddModal && (
         <MilitaryFormModal
           militaries={militaries}
+          ranks={settings.ranks}
           onConfirm={handleAddMilitary}
           onClose={() => setShowAddModal(false)}
         />
@@ -736,6 +814,7 @@ const App: React.FC = () => {
         <MilitaryFormModal
           militaries={militaries}
           military={editingMilitary}
+          ranks={settings.ranks}
           onConfirm={handleEditMilitary}
           onClose={() => setEditingMilitary(null)}
         />

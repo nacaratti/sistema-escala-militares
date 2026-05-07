@@ -69,7 +69,7 @@ export const CalendarManager: React.FC<Props> = ({
     recesses.forEach(r => {
       try {
         eachDayOfInterval({ start: parseISO(r.startDate), end: parseISO(r.endDate) }).forEach(d => {
-          days.push({ id: `r-${r.id}-${format(d,'yyyyMMdd')}`, date: format(d,'yyyy-MM-dd'), name: r.name, isNavySpecific: false, type: 'recesso' });
+          days.push({ id: `r-${r.id}-${format(d,'yyyyMMdd')}`, date: format(d,'yyyy-MM-dd'), name: r.name, isBranchSpecific: false, type: 'recesso' });
         });
       } catch { /* ignore */ }
     });
@@ -82,7 +82,7 @@ export const CalendarManager: React.FC<Props> = ({
       id: `nat-${n.id}-${calYear}`,
       date: `${calYear}-${n.monthDay}`,
       name: n.name,
-      isNavySpecific: n.isNavySpecific,
+      isBranchSpecific: n.isBranchSpecific,
       type: 'feriado' as SpecialDayType,
     })),
   [nationalHolidays, calYear]);
@@ -113,7 +113,7 @@ export const CalendarManager: React.FC<Props> = ({
 
   const addSemExpediente = () => {
     if (!sDate || !sName.trim()) { err('Preencha data e nome.'); return; }
-    onUpdateHolidays([...holidays, { id: `se-${Date.now()}`, date: sDate, name: sName.trim(), isNavySpecific: false, type: 'sem_expediente' }]);
+    onUpdateHolidays([...holidays, { id: `se-${Date.now()}`, date: sDate, name: sName.trim(), isBranchSpecific: false, type: 'sem_expediente' }]);
     setSDate(''); setSName(''); setFormError('');
   };
 
@@ -132,7 +132,7 @@ export const CalendarManager: React.FC<Props> = ({
     const mm = parseInt(nMonth), dd = parseInt(nDay);
     if (mm < 1 || mm > 12 || dd < 1 || dd > 31) { err('Mês (1–12) e dia (1–31) inválidos.'); return; }
     if (nationalHolidays.find(h => h.monthDay === monthDay)) { err('Já existe um feriado nessa data.'); return; }
-    onUpdateNationalHolidays([...nationalHolidays, { id: `n-${Date.now()}`, name: nName.trim(), monthDay, isNavySpecific: nNavy }]);
+    onUpdateNationalHolidays([...nationalHolidays, { id: `n-${Date.now()}`, name: nName.trim(), monthDay, isBranchSpecific: nNavy }]);
     setNName(''); setNMonth(''); setNDay(''); setNNavy(false); setFormError('');
   };
 
@@ -267,7 +267,7 @@ export const CalendarManager: React.FC<Props> = ({
                     </div>
                     <label className="flex items-center gap-2 text-xs text-slate-600 font-medium cursor-pointer">
                       <input type="checkbox" checked={nNavy} onChange={e => setNNavy(e.target.checked)} className="rounded" />
-                      <Anchor size={12} /> Específico da Marinha
+                      <Anchor size={12} /> Específico da Força
                     </label>
                     <button onClick={addNational} className="w-full py-2 bg-purple-600 text-white text-xs font-bold rounded-lg flex items-center justify-center gap-1 hover:bg-purple-700 transition-colors">
                       <Plus size={14} /> Adicionar
@@ -287,17 +287,12 @@ export const CalendarManager: React.FC<Props> = ({
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <p className="text-xs font-bold text-slate-700 truncate">{n.name}</p>
-                            {n.isNavySpecific && <span className="text-[8px] bg-blue-100 text-blue-700 px-1 py-0.5 rounded font-bold uppercase flex-shrink-0">MB</span>}
+                            {n.isBranchSpecific && <span className="text-[8px] bg-blue-100 text-blue-700 px-1 py-0.5 rounded font-bold uppercase flex-shrink-0">INST</span>}
                           </div>
                           <div className="flex items-center gap-2 mt-0.5">
                             <p className="text-[10px] text-slate-500">{dd}/{mm} todo ano</p>
                             <span className="text-[9px] font-bold">·</span>
                             <span className="text-[9px] font-bold text-slate-500">{dow} em {calYear}</span>
-                            <span className={`text-[9px] px-1 py-0.5 rounded font-bold ${
-                              n.overrideScale === 'roxa' ? 'bg-purple-100 text-purple-600' : 'bg-red-100 text-red-600'
-                            }`}>
-                              {n.overrideScale === 'roxa' ? 'Roxa' : 'Vermelha'}
-                            </span>
                           </div>
                         </div>
                         {!isReadOnly && (

@@ -1,5 +1,5 @@
 import { Military, Holiday, UserCredential, RecessPeriod, RoxaAssignment, NationalHoliday } from '../types';
-import { INITIAL_MILITARIES, INITIAL_HOLIDAYS } from '../constants';
+import { INITIAL_MILITARIES, INITIAL_HOLIDAYS, DEFAULT_RANKS } from '../constants';
 
 const KEYS = {
   MILITARIES:        'sge_militaries',
@@ -10,9 +10,15 @@ const KEYS = {
   ROXA_ASSIGNMENTS:  'sge_roxa_assignments',
   NATIONAL_HOLIDAYS: 'sge_national_holidays',
   POINTERS:          'sge_pointers',
+  SETTINGS:          'sge_settings',
 };
 
-const DEFAULT_PASSWORD = btoa('naval@2024');
+export interface AppSettings {
+  branch: 'marinha' | 'exercito' | 'aeronautica';
+  ranks: { value: string; label: string }[];
+}
+
+const DEFAULT_PASSWORD = btoa('sge@2024');
 
 const INITIAL_CREDENTIALS: UserCredential[] = [
   { militaryId: '1', username: 'silva',    passwordHash: DEFAULT_PASSWORD, role: 'admin' },
@@ -88,6 +94,17 @@ export const DB = {
   getSession(): string | null         { return localStorage.getItem(KEYS.SESSION); },
   setSession(d: string)               { localStorage.setItem(KEYS.SESSION, d); },
   clearSession()                      { localStorage.removeItem(KEYS.SESSION); },
+
+  getSettings(): AppSettings {
+    const data = localStorage.getItem(KEYS.SETTINGS);
+    if (data) return JSON.parse(data);
+
+    return {
+      branch: 'marinha',
+      ranks: DEFAULT_RANKS.marinha
+    };
+  },
+  saveSettings(d: AppSettings) { save(KEYS.SETTINGS, d); },
 
   init() {
     if (!localStorage.getItem(KEYS.MILITARIES))        save(KEYS.MILITARIES,        INITIAL_MILITARIES);
