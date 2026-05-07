@@ -55,12 +55,38 @@ export interface DutyDay {
   assignedMilitaryId: string;
 }
 
-export interface ExchangeRequest {
+export interface ServiceExchangeProposal {
   id: string;
-  requesterId: string;
-  targetId: string;
-  date: string;
-  status: 'pending' | 'approved' | 'rejected';
+  proposerId: string;
+  proposerDutyDate: string;       // YYYY-MM-DD
+  proposerDutyType: DutyType;
+  notes?: string;
+  status: 'open' | 'pending_approval' | 'matched' | 'cancelled';
+  createdAt: string;
+  pendingOfferId?: string;
+}
+
+export interface ServiceExchangeOffer {
+  id: string;
+  proposalId: string;
+  offererId: string;
+  offererDutyDate: string;        // YYYY-MM-DD
+  offererDutyType: DutyType;
+  createdAt: string;
+  status: 'pending' | 'accepted' | 'rejected';
+}
+
+export interface ServiceExchangeAgreement {
+  id: string;
+  proposalId: string;
+  proposerId: string;
+  proposerDutyDate: string;
+  proposerDutyType: DutyType;
+  acceptorId: string;
+  acceptorDutyDate: string;
+  acceptorDutyType: DutyType;
+  agreedAt: string;
+  status: 'active' | 'cancelled';
 }
 
 export interface UserCredential {

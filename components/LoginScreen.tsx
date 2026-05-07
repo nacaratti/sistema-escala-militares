@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Anchor, Lock, User, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { Shield, Lock, User, Eye, EyeOff, AlertCircle } from 'lucide-react';
 
 interface LoginScreenProps {
   onLogin: (username: string, password: string) => boolean;
@@ -34,10 +34,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
     >
       {/* Geometric background decoration */}
       <div className="absolute inset-0 pointer-events-none select-none" aria-hidden>
-        {/* Large faint anchor watermark */}
-        <div className="absolute -bottom-24 -right-24 opacity-[0.04]">
-          <Anchor size={480} color="#FACC15" strokeWidth={0.8} />
-        </div>
         {/* Top-left diagonal stripe accent */}
         <div
           className="absolute top-0 left-0 w-1 h-full opacity-10"
@@ -58,7 +54,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
             className="w-20 h-20 rounded-2xl flex items-center justify-center mb-5 shadow-2xl"
             style={{ background: '#FACC15' }}
           >
-            <Anchor size={40} color="#00204E" strokeWidth={2.2} />
+            <Shield size={40} color="#00204E" strokeWidth={2.2} />
           </div>
           <h1 className="text-4xl font-black text-white tracking-widest uppercase">SGE</h1>
           <p

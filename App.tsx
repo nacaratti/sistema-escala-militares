@@ -16,12 +16,13 @@ import {
   GripVertical,
   Trash2,
   BookOpen,
-  Flag
+  Flag,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { format, addMonths, subMonths, startOfMonth, endOfMonth, eachDayOfInterval, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
-import { Military, Holiday, DutyDay, DutyType, AuthSession, RecessPeriod, RoxaAssignment, NationalHoliday } from './types';
+import { Military, Holiday, DutyDay, DutyType, AuthSession, RecessPeriod, RoxaAssignment, NationalHoliday, ServiceExchangeProposal, ServiceExchangeOffer, ServiceExchangeAgreement } from './types';
 import { INITIAL_MILITARIES, INITIAL_HOLIDAYS, DEFAULT_RANKS } from './constants';
 import { DutyEngine } from './services/dutyEngine';
 import { DB, AppSettings } from './services/db';
@@ -32,13 +33,15 @@ import { LoginScreen } from './components/LoginScreen';
 import { MilitaryFormModal, MilitaryFormData } from './components/MilitaryFormModal';
 import { CalendarManager } from './components/CalendarManager';
 import { RoxaScale } from './components/RoxaScale';
+import { ExchangeBoard } from './components/ExchangeBoard';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 const App: React.FC = () => {
   const [session, setSession] = useState<AuthSession | null>(() => {
     DB.init();
     return AuthService.getSession();
   });
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'escala' | 'militares' | 'admin' | 'calendario' | 'escala-roxa'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'escala' | 'militares' | 'admin' | 'calendario' | 'escala-roxa' | 'trocas'>('dashboard');
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [militaries, setMilitaries] = useState<Military[]>(() => DB.getMilitaries());
   const [holidays, setHolidays] = useState<Holiday[]>(() => DB.getHolidays());
@@ -48,6 +51,15 @@ const App: React.FC = () => {
   const [settings, setSettings] = useState<AppSettings>(() => DB.getSettings());
   const [roxaAssignmentsArr, setRoxaAssignmentsArr] = useState<RoxaAssignment[]>(() => DB.getRoxaAssignments());
   const [roster, setRoster] = useState<DutyDay[]>([]);
+  // Exchange state
+  const [exchangeProposals, setExchangeProposals] = useState<ServiceExchangeProposal[]>(() => DB.getExchangeProposals());
+  const [exchangeOffers, setExchangeOffers]       = useState<ServiceExchangeOffer[]>(() => DB.getExchangeOffers());
+  const [exchangeAgreements, setExchangeAgreements] = useState<ServiceExchangeAgreement[]>(() => DB.getExchangeAgreements());
+
+  const handleSaveProposals  = (p: ServiceExchangeProposal[]) => { DB.saveExchangeProposals(p);  setExchangeProposals(p); };
+  const handleSaveOffers     = (o: ServiceExchangeOffer[])    => { DB.saveExchangeOffers(o);     setExchangeOffers(o); };
+  const handleSaveAgreements = (a: ServiceExchangeAgreement[]) => { DB.saveExchangeAgreements(a); setExchangeAgreements(a); };
+
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingMilitary, setEditingMilitary] = useState<Military | null>(null);
   const [dragFromIdx, setDragFromIdx] = useState<number | null>(null);
@@ -112,6 +124,21 @@ const App: React.FC = () => {
   const currentUser = useMemo(
     () => militaries.find(m => m.id === session?.militaryId) ?? militaries[0],
     [militaries, session]
+  );
+
+  // 3-month roster window for the exchange board
+  const exchangeRoster = useMemo(() => {
+    const start = startOfMonth(new Date());
+    const end   = endOfMonth(addMonths(new Date(), 2));
+    return DutyEngine.calculateRoster(start, end, militaries, allSpecialDays, pointers, roxaAssignments).roster;
+  }, [militaries, allSpecialDays, pointers, roxaAssignments]);
+
+  const pendingApprovalCount = useMemo(() =>
+    exchangeProposals.filter(p =>
+      p.proposerId === session?.militaryId &&
+      p.status === 'pending_approval'
+    ).length,
+    [exchangeProposals, session]
   );
 
   const handleLogin = (username: string, password: string): boolean => {
@@ -219,29 +246,25 @@ const App: React.FC = () => {
     setMilitaries(reindexed);
   };
 
-  if (!session) {
-    return <LoginScreen onLogin={handleLogin} />;
-  }
+  // ── Hooks that must be declared before any early return ──────────────────
 
-  // Calculate roster for the current month
+  // Recalculate roster whenever month/militaries/special days change
   useEffect(() => {
+    if (!session) return;
     const start = startOfMonth(currentMonth);
     const end   = endOfMonth(currentMonth);
     const { roster: calculatedRoster } = DutyEngine.calculateRoster(
       start, end, militaries, allSpecialDays, pointers, roxaAssignments
     );
     setRoster(calculatedRoster);
-  }, [currentMonth, militaries, allSpecialDays, roxaAssignments, pointers]);
+  }, [currentMonth, militaries, allSpecialDays, roxaAssignments, pointers, session]);
 
   const currentRosterForToday = useMemo(() => {
-    const today = new Date();
+    const today    = new Date();
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    
-    // Calculate from the start of the current real month to either the end of the month or tomorrow (if tomorrow is next month)
     const start = startOfMonth(today);
-    const end = tomorrow > endOfMonth(today) ? tomorrow : endOfMonth(today);
-
+    const end   = tomorrow > endOfMonth(today) ? tomorrow : endOfMonth(today);
     return DutyEngine.calculateRoster(
       start, end, militaries, allSpecialDays, pointers, roxaAssignments
     ).roster;
@@ -255,9 +278,14 @@ const App: React.FC = () => {
   const tomorrowDuty = useMemo(() => {
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    const tomorrowStr = format(tomorrow, 'yyyy-MM-dd');
-    return currentRosterForToday.find(d => d.date === tomorrowStr);
+    return currentRosterForToday.find(d => d.date === format(tomorrow, 'yyyy-MM-dd'));
   }, [currentRosterForToday]);
+
+  // ── Early return for unauthenticated state (after ALL hooks) ──────────────
+
+  if (!session) {
+    return <LoginScreen onLogin={handleLogin} />;
+  }
 
   const getMilitaryById = (id: string) => militaries.find(m => m.id === id);
 
@@ -287,6 +315,16 @@ const App: React.FC = () => {
                   <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-purple-400" />
                 </span>
               ), label: 'Escala Roxa' },
+            { key: 'trocas', icon: (
+                <span className="relative">
+                  <ArrowLeftRight size={18} />
+                  {pendingApprovalCount > 0 && (
+                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-yellow-400 flex items-center justify-center text-[9px] font-black text-slate-900">
+                      {pendingApprovalCount}
+                    </span>
+                  )}
+                </span>
+              ), label: 'Trocas' },
             ...(session?.role === 'admin' ? [{ key: 'admin',       icon: <Settings size={18} />,     label: 'Administração'   }] : []),
           ] as const).map(item => (
             <button
@@ -317,6 +355,7 @@ const App: React.FC = () => {
 
       {/* Main Content */}
       <main className="flex-1 md:ml-64 p-4 md:p-8">
+        <ErrorBoundary>
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div>
             <h2 className="text-2xl font-extrabold text-slate-800">
@@ -324,7 +363,8 @@ const App: React.FC = () => {
                activeTab === 'escala'      ? 'Calendário de Serviço' :
                activeTab === 'militares'   ? 'Grupamento Militar'    :
                activeTab === 'calendario'  ? 'Calendário de Eventos' :
-               activeTab === 'escala-roxa' ? 'Escala Roxa'           : 'Administração'}
+               activeTab === 'escala-roxa' ? 'Escala Roxa'           :
+               activeTab === 'trocas'      ? 'Trocas de Serviço'    : 'Administração'}
             </h2>
             <p className="text-slate-500 font-medium">OM: Comando da Força de Superfície</p>
           </div>
@@ -461,13 +501,32 @@ const App: React.FC = () => {
 
                 {/* Pedidos de Troca */}
                 <div className="bg-[#00204E] rounded-xl shadow-sm p-6 text-white">
-                  <h3 className="text-sm font-bold mb-4 uppercase tracking-widest text-yellow-400">Trocas Solicitadas</h3>
-                  <div className="flex flex-col items-center justify-center py-6 text-center space-y-3 opacity-60">
-                    <RefreshCw size={32} />
-                    <p className="text-xs font-medium">Nenhuma solicitação de troca pendente para você.</p>
-                  </div>
-                  <button className="w-full bg-yellow-400 text-[#00204E] py-3 rounded-lg text-xs font-bold uppercase tracking-wider hover:bg-yellow-300 transition-colors">
-                    Solicitar Nova Troca
+                  <h3 className="text-sm font-bold mb-4 uppercase tracking-widest text-yellow-400 flex items-center justify-between">
+                    Trocas de Serviço
+                    {pendingApprovalCount > 0 && (
+                      <span className="bg-yellow-400 text-[#00204E] text-[10px] font-black px-2 py-0.5 rounded-full">
+                        {pendingApprovalCount} pendente{pendingApprovalCount > 1 ? 's' : ''}
+                      </span>
+                    )}
+                  </h3>
+                  {pendingApprovalCount > 0 ? (
+                    <div className="py-3 text-center space-y-1 mb-4">
+                      <p className="text-yellow-300 text-sm font-bold">
+                        {pendingApprovalCount} proposta{pendingApprovalCount > 1 ? 's' : ''} aguardando sua resposta
+                      </p>
+                      <p className="text-xs text-slate-400">Acesse o menu Trocas para aceitar ou recusar</p>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center py-4 text-center space-y-2 opacity-60 mb-4">
+                      <ArrowLeftRight size={28} />
+                      <p className="text-xs font-medium">Nenhuma solicitação pendente</p>
+                    </div>
+                  )}
+                  <button
+                    onClick={() => setActiveTab('trocas')}
+                    className="w-full bg-yellow-400 text-[#00204E] py-3 rounded-lg text-xs font-bold uppercase tracking-wider hover:bg-yellow-300 transition-colors"
+                  >
+                    Ver Quadro de Trocas
                   </button>
                 </div>
               </div>
@@ -689,6 +748,20 @@ const App: React.FC = () => {
           />
         )}
 
+        {activeTab === 'trocas' && session && (
+          <ExchangeBoard
+            militaries={militaries}
+            roster={exchangeRoster}
+            currentUserId={session.militaryId}
+            proposals={exchangeProposals}
+            offers={exchangeOffers}
+            agreements={exchangeAgreements}
+            onSaveProposals={handleSaveProposals}
+            onSaveOffers={handleSaveOffers}
+            onSaveAgreements={handleSaveAgreements}
+          />
+        )}
+
         {activeTab === 'admin' && session?.role === 'admin' && (
            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
               <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
@@ -797,6 +870,7 @@ const App: React.FC = () => {
               </div>
            </div>
         )}
+        </ErrorBoundary>
       </main>
 
       {/* Add Military Modal */}

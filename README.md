@@ -4,7 +4,7 @@ O **SGE** é uma aplicação web moderna, interativa e responsiva desenvolvida p
 
 O sistema conta com um motor inteligente de regras que respeita o critério de antiguidade (hierarquia) e as particularidades de cada tipo de dia (dias úteis, finais de semana, feriados e recessos).
 
-## 🚀 Principais Funcionalidades
+## Principais Funcionalidades
 
 - **Dashboard Informativo:** Visão geral rápida com o militar escalado para hoje e para amanhã, além do calendário do mês destacando os dias de serviço do usuário logado.
 - **Motor de Escalas Automático:**
@@ -16,7 +16,7 @@ O sistema conta com um motor inteligente de regras que respeita o critério de a
 - **Visualização Pessoal (Escala Mensal):** Os militares (usuários comuns) têm acesso a uma visão em formato de lista informando os dias em que estão escalados no mês, facilitando a organização pessoal.
 - **Gerenciamento de Militares:** Interface para controle do efetivo, edição de patentes, NIP, fotos de perfil (avatares), ordem de antiguidade, e estados como "Férias" ou "Dispensa Médica" (que os removem da escala temporariamente).
 
-## 🛠 Tecnologias Utilizadas
+## Tecnologias Utilizadas
 
 - **Frontend:** React (com Hooks funcionais) e TypeScript para tipagem forte.
 - **Estilização:** Tailwind CSS, proporcionando uma interface limpa, moderna, inspirada nas cores oficiais da MB (Azul Marinho) e totalmente responsiva.
@@ -25,7 +25,7 @@ O sistema conta com um motor inteligente de regras que respeita o critério de a
 - **Ícones:** `lucide-react` para iconografia padronizada.
 - **Persistência de Dados:** O sistema salva as informações localmente no navegador (LocalStorage), eliminando a necessidade inicial de um banco de dados externo para a execução e uso local contínuo.
 
-## ⚙️ Como rodar o sistema localmente
+## Como rodar o sistema localmente
 
 O projeto exige o **Node.js** instalado na sua máquina (versão 18 ou superior recomendada). Siga os passos abaixo:
 

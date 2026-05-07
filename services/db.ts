@@ -1,16 +1,19 @@
-import { Military, Holiday, UserCredential, RecessPeriod, RoxaAssignment, NationalHoliday } from '../types';
+import { Military, Holiday, UserCredential, RecessPeriod, RoxaAssignment, NationalHoliday, ServiceExchangeProposal, ServiceExchangeOffer, ServiceExchangeAgreement } from '../types';
 import { INITIAL_MILITARIES, INITIAL_HOLIDAYS, DEFAULT_RANKS } from '../constants';
 
 const KEYS = {
-  MILITARIES:        'sge_militaries',
-  HOLIDAYS:          'sge_holidays',
-  CREDENTIALS:       'sge_credentials',
-  SESSION:           'sge_session',
-  RECESSES:          'sge_recesses',
-  ROXA_ASSIGNMENTS:  'sge_roxa_assignments',
-  NATIONAL_HOLIDAYS: 'sge_national_holidays',
-  POINTERS:          'sge_pointers',
-  SETTINGS:          'sge_settings',
+  MILITARIES:          'sge_militaries',
+  HOLIDAYS:            'sge_holidays',
+  CREDENTIALS:         'sge_credentials',
+  SESSION:             'sge_session',
+  RECESSES:            'sge_recesses',
+  ROXA_ASSIGNMENTS:    'sge_roxa_assignments',
+  NATIONAL_HOLIDAYS:   'sge_national_holidays',
+  POINTERS:            'sge_pointers',
+  SETTINGS:            'sge_settings',
+  EXCHANGE_PROPOSALS:  'sge_exchange_proposals',
+  EXCHANGE_OFFERS:     'sge_exchange_offers',
+  EXCHANGE_AGREEMENTS: 'sge_exchange_agreements',
 };
 
 export interface AppSettings {
@@ -94,6 +97,15 @@ export const DB = {
   getSession(): string | null         { return localStorage.getItem(KEYS.SESSION); },
   setSession(d: string)               { localStorage.setItem(KEYS.SESSION, d); },
   clearSession()                      { localStorage.removeItem(KEYS.SESSION); },
+
+  getExchangeProposals(): ServiceExchangeProposal[]    { return load(KEYS.EXCHANGE_PROPOSALS,  []); },
+  saveExchangeProposals(d: ServiceExchangeProposal[])  { save(KEYS.EXCHANGE_PROPOSALS,  d); },
+
+  getExchangeOffers(): ServiceExchangeOffer[]          { return load(KEYS.EXCHANGE_OFFERS,     []); },
+  saveExchangeOffers(d: ServiceExchangeOffer[])        { save(KEYS.EXCHANGE_OFFERS,     d); },
+
+  getExchangeAgreements(): ServiceExchangeAgreement[]  { return load(KEYS.EXCHANGE_AGREEMENTS, []); },
+  saveExchangeAgreements(d: ServiceExchangeAgreement[]) { save(KEYS.EXCHANGE_AGREEMENTS, d); },
 
   getSettings(): AppSettings {
     const data = localStorage.getItem(KEYS.SETTINGS);
